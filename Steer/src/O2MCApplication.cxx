@@ -604,7 +604,7 @@ void addSpecialParticles()
 
   //c-triton
   TVirtualMC::GetMC()->DefineParticle(2010010030, "CTriton", kPTHadron, 4.162, 2.0, 2.0e-13, "Ion", 0.0, 0, 1, 0, 0, 0, 0, 0, 3, kFALSE);
-  //Anti-c-triton
+  // Anti-c-triton
   TVirtualMC::GetMC()->DefineParticle(-2010010030, "AntiCTriton", kPTHadron, 4.162, -2.0, 2.0e-13, "Ion", 0.0, 0, 1, 0, 0, 0, 0, 0, -3, kFALSE);
 
   //Resonances not in Generators
