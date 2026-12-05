@@ -1568,8 +1568,9 @@ bool jsonfile_to_stdmap(std::map<std::string, std::string>& meta, std::string co
 
 std::map<std::string, std::string> CcdbApi::retrieveHeaders(std::string const& path, std::map<std::string, std::string> const& metadata, long timestamp) const
 {
-  // lambda that actually does the call to the CCDB server
-  auto do_remote_header_call = [this, &path, &metadata, timestamp]() -> std::map<std::string, std::string> {
+  // lambda that actually does the call to the CCDB server; answered is false if no host gave an answer
+  auto do_remote_header_call = [this, &path, &metadata, timestamp](bool& answered) -> std::map<std::string, std::string> {
+    answered = false;
     CurlHandle* curl = curl_easy_init();
     CURLcode res = CURL_LAST;
     std::string fullUrl = getFullUrlForRetrieval(curl, path, metadata, timestamp);
@@ -1605,6 +1606,7 @@ std::map<std::string, std::string> CcdbApi::retrieveHeaders(std::string const& p
         }
         getCodeRes = curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
       }
+      answered = (res == CURLE_OK || res == CURLE_UNSUPPORTED_PROTOCOL) && getCodeRes == CURLE_OK && httpCode > 0 && (httpCode < 400 || httpCode == 404);
       if (httpCode == 404) {
         headers.clear();
       }
@@ -1613,6 +1615,40 @@ std::map<std::string, std::string> CcdbApi::retrieveHeaders(std::string const& p
     return headers;
   };
 
+  // the headers of an available snapshot are served like its object, without asking the server
+  std::string snapshotpath;
+  if (mInSnapshotMode) {
+    snapshotpath = getSnapshotFile(mSnapshotTopPath, path);
+  } else if (mPreferSnapshotCache) {
+    snapshotpath = getSnapshotFile(mSnapshotCachePath, path);
+  }
+  if (!snapshotpath.empty() && std::filesystem::exists(snapshotpath)) {
+    std::unique_ptr<CCDBSemaphore> semaphore_barrier;
+    if (!mSnapshotCachePath.empty()) {
+      semaphore_barrier = std::make_unique<CCDBSemaphore>(mSnapshotCachePath, path);
+    }
+    std::map<std::string, std::string> meta;
+    {
+      std::lock_guard<std::mutex> guard(gIOMutex);
+      TFile f(snapshotpath.c_str(), "READ");
+      std::unique_ptr<std::map<std::string, std::string>> stored(f.IsZombie() ? nullptr : retrieveMetaInfo(f));
+      if (stored) {
+        meta = *stored;
+      }
+    }
+    if (!meta.empty()) {
+      if (!mSnapshotCachePath.empty()) {
+        std::fstream out(mSnapshotCachePath + "/log", ios_base::out | ios_base::app);
+        if (out.is_open()) {
+          out << "CCDB-header-access[" << getpid() << "] of " << mUniqueAgentID << " to " << path << " timestamp " << timestamp << " served from snapshot " << snapshotpath << "\n";
+        }
+      }
+      return meta;
+    }
+    LOG(warn) << "No headers stored in snapshot " << snapshotpath << ", asking the server";
+  }
+
+  bool answered = false;
   if (!mSnapshotCachePath.empty()) {
     // protect this sensitive section by a multi-process named semaphore
     auto semaphore_barrier = std::make_unique<CCDBSemaphore>(mSnapshotCachePath + std::string("_headers"), path);
@@ -1627,10 +1663,12 @@ std::map<std::string, std::string> CcdbApi::retrieveHeaders(std::string const& p
       out << "CCDB-header-access[" << getpid() << "] ... " << mUniqueAgentID << " storing to snapshot " << snapshotfile << "\n";
 
       // if file not already here and valid --> snapshot it
-      auto meta = do_remote_header_call();
+      auto meta = do_remote_header_call(answered);
 
-      // cache the result
-      if (!stdmap_to_jsonfile(meta, snapshotfile)) {
+      // cache the result, but not a failed call
+      if (!answered) {
+        LOG(warn) << "No answer from the server for the headers of " << path << ", not caching them";
+      } else if (!stdmap_to_jsonfile(meta, snapshotfile)) {
         LOG(warn) << "Failed to cache the header information to disc";
       }
       return meta;
@@ -1639,12 +1677,12 @@ std::map<std::string, std::string> CcdbApi::retrieveHeaders(std::string const& p
       std::map<std::string, std::string> meta;
       if (!jsonfile_to_stdmap(meta, snapshotfile)) {
         LOG(warn) << "Failed to read cached information from disc";
-        return do_remote_header_call();
+        return do_remote_header_call(answered);
       }
       return meta;
     }
   }
-  return do_remote_header_call();
+  return do_remote_header_call(answered);
 }
 
 bool CcdbApi::getCCDBEntryHeaders(std::string const& url, std::string const& etag, std::vector<std::string>& headers, const std::string& agentID)
