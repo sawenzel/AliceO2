@@ -1146,9 +1146,7 @@ void* CcdbApi::navigateURLsAndRetrieveContent(CurlHandle* curl_handle, std::stri
   bool errorflag = false;
   if (res == CURLE_OK && curl_easy_getinfo(curl_handle, CURLINFO_RESPONSE_CODE, &response_code) == CURLE_OK) {
     if (headers) {
-      for (auto& p : headerData) {
-        (*headers)[p.first] = p.second;
-      }
+      addTransferHeaders(*headers, headerData);
     }
     if (200 <= response_code && response_code < 300) {
       // good response and the content is directly provided and should have been dumped into "chunk"

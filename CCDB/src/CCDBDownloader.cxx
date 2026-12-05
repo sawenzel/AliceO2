@@ -353,6 +353,18 @@ void CCDBDownloader::curlCloseCB(uv_handle_t* handle)
   free(context);
 }
 
+void addTransferHeaders(std::map<std::string, std::string>& collected, std::multimap<std::string, std::string> const& transfer)
+{
+  for (auto& [key, value] : transfer) {
+    auto it = collected.find(key);
+    if (it != collected.end() && it->second != value && (key == "Valid-From" || key == "Valid-Until" || key == "Created")) {
+      collected["Redirect-" + key] = value;
+    } else {
+      collected[key] = value;
+    }
+  }
+}
+
 void CCDBDownloader::destroyCurlContext(curl_context_t* context)
 {
   uv_close((uv_handle_t*)context->poll_handle, curlCloseCB);
@@ -364,6 +376,12 @@ void CCDBDownloader::tryNewHost(PerformData* performData, CURL* easy_handle)
   std::string newUrl = requestData->hosts.at(performData->hostInd) + "/" + requestData->path + "/" + std::to_string(requestData->timestamp);
   LOG(debug) << "Connecting to another host " << newUrl << "\n";
   requestData->hoPair.header.clear();
+  if (requestData->headers) {
+    for (const auto* key : {"Valid-From", "Valid-Until", "Created"}) {
+      requestData->headers->erase(key);
+      requestData->headers->erase(std::string("Redirect-") + key);
+    }
+  }
   curl_easy_setopt(easy_handle, CURLOPT_URL, newUrl.c_str());
   // The headers travel with the host, not with the request: a broker mints its
   // gate token per endpoint, so carrying the previous host's list here is what
@@ -505,9 +523,7 @@ void CCDBDownloader::transferFinished(CURL* easy_handle, CURLcode curlCode)
     case ASYNCHRONOUS: {
       DownloaderRequestData* requestData = performData->requestData;
       if (requestData->headers) {
-        for (auto& p : requestData->hoPair.header) {
-          (*requestData->headers)[p.first] = p.second;
-        }
+        addTransferHeaders(*requestData->headers, requestData->hoPair.header);
       }
       // Log that transfer finished
       long httpCode;

@@ -70,7 +70,8 @@ void DeadChannelMapCreator::loadFEEConfig(long timeStamp)
     LOGP(error, "Could not load {} redirected from {} with Redirect={}, createdNotAfter: {}", CDBTypeMap.at(CDBType::ConfigFEE), CDBTypeMap.at(CDBType::ConfigRunInfo), redirect, timeStamp);
     return;
   }
-  LOGP(info, "Using FEE config for Tag {}, ETag {}, Last-Modified {}", meta.at("Valid-From"), meta.at("ETag"), meta.at("Last-Modified"));
+  const auto& tag = meta.count("Redirect-Valid-From") ? meta.at("Redirect-Valid-From") : meta.at("Valid-From");
+  LOGP(info, "Using FEE config for Tag {}, ETag {}, Last-Modified {}", tag, meta.at("ETag"), meta.at("Last-Modified"));
   mDeadChannelMapFEE = mFEEConfig->getDeadChannelMap();
 }
 
