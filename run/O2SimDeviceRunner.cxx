@@ -45,7 +45,7 @@
 #include "rapidjson/document.h"
 #include "rapidjson/stringbuffer.h"
 #include "rapidjson/filereadstream.h"
-#include <SimSetup/StaticTLSReserve.h>
+#include <CommonUtils/StaticTLSReserve.h>
 namespace bpo = boost::program_options;
 
 std::vector<int> gChildProcesses; // global vector of child pids

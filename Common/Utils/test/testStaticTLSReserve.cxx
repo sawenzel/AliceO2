@@ -9,11 +9,11 @@
 // granted to it by virtue of its status as an Intergovernmental Organization
 // or submit itself to any jurisdiction.
 
-#define BOOST_TEST_MODULE Test SimSetup StaticTLSReserve
+#define BOOST_TEST_MODULE Test CommonUtils StaticTLSReserve
 #define BOOST_TEST_MAIN
 #define BOOST_TEST_DYN_LINK
 #include <boost/test/unit_test.hpp>
-#include "SimSetup/StaticTLSReserve.h"
+#include "CommonUtils/StaticTLSReserve.h"
 
 using o2::withStaticTLSReserve;
 

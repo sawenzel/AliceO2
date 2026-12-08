@@ -102,6 +102,12 @@ o2_add_test(ConfigurableParam
             SOURCES test/testConfigurableParam.cxx
             PUBLIC_LINK_LIBRARIES O2::CommonUtilsTest)
 
+o2_add_test(StaticTLSReserve
+            COMPONENT_NAME CommonUtils
+            LABELS utils
+            SOURCES test/testStaticTLSReserve.cxx
+            PUBLIC_LINK_LIBRARIES O2::CommonUtils)
+
 o2_add_executable(treemergertool
             COMPONENT_NAME CommonUtils
           SOURCES src/TreeMergerTool.cxx

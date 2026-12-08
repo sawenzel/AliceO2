@@ -73,12 +73,6 @@ o2_target_root_dictionary(SimSetup
                                   include/SimSetup/MCReplayParam.h
                           LINKDEF src/GConfLinkDef.h)
 
-o2_add_test(StaticTLSReserve
-            SOURCES test/testStaticTLSReserve.cxx
-            COMPONENT_NAME SimSetup
-            PUBLIC_LINK_LIBRARIES O2::SimSetup
-            LABELS simsetup)
-
 if(G4SETUP_WITH_VECGEOM)
   o2_add_test(VecGeomG4Navigator
               SOURCES test/testVecGeomG4Navigator.cxx

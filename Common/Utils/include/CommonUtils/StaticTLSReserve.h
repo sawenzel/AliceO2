@@ -9,8 +9,8 @@
 // granted to it by virtue of its status as an Intergovernmental Organization
 // or submit itself to any jurisdiction.
 
-#ifndef O2_SIMSETUP_STATICTLSRESERVE_H
-#define O2_SIMSETUP_STATICTLSRESERVE_H
+#ifndef O2_COMMONUTILS_STATICTLSRESERVE_H
+#define O2_COMMONUTILS_STATICTLSRESERVE_H
 
 #include <cerrno>
 #include <charconv>

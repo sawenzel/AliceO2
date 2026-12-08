@@ -14,7 +14,7 @@
 #include <SimConfig/MatMapParams.h>
 #include <TStopwatch.h>
 #include <fairlogger/Logger.h>
-#include <SimSetup/StaticTLSReserve.h>
+#include <CommonUtils/StaticTLSReserve.h>
 
 int main(int argc, char* argv[])
 {

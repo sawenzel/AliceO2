@@ -48,7 +48,7 @@
 #include "SimPublishChannelHelper.h"
 #include <CommonUtils/FileSystemUtils.h>
 #include <CCDB/BasicCCDBManager.h>
-#include <SimSetup/StaticTLSReserve.h>
+#include <CommonUtils/StaticTLSReserve.h>
 
 std::string getServerLogName()
 {
