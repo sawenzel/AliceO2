@@ -34,4 +34,7 @@ function(o2_define_options)
   option(ENABLE_UPGRADES "Enable detectors for upgrades" OFF)
 
   option(ENABLE_THREAD_SAFETY_ANALYSIS "Enable thread safety analysis" OFF)
+
+  option(INSTALL_CONF_PARAM_CATALOGUE
+         "Write the JSON catalogue of ConfigurableParam keys at install time" ON)
 endfunction()

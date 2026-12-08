@@ -134,3 +134,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 set_root_pcm_dependencies()
+
+# must come last, so that it runs after all libraries are installed
+if(INSTALL_CONF_PARAM_CATALOGUE)
+  include(O2ConfParamCatalogue)
+  o2_install_conf_param_catalogue()
+endif()

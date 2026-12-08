@@ -89,6 +89,9 @@ class _ParamHelper
                                 std::map<std::string, std::pair<std::type_info const&, void*>>*,
                                 EnumRegistry*, size_t offset);
 
+  static void fillCatalogueImpl(std::string const& mainkey, std::string const& classname, TClass* cl, void*,
+                                boost::property_tree::ptree*, size_t offset);
+
   static void printWarning(std::type_info const&);
 
   static void assignmentImpl(std::string const& mainkey, TClass* cl, void* to, void* from,
@@ -196,6 +199,19 @@ class ConfigurableParamHelper : virtual public ConfigurableParam
       return;
     }
     _ParamHelper::fillKeyValuesImpl(getName(), cl, (void*)this, tree, sKeyToStorageMap, sEnumRegistry, 0);
+  }
+
+  // ----------------------------------------------------------------
+
+  // fills the catalogue entries (type, default, description) of all keys
+  void putCatalogueEntries(boost::property_tree::ptree* tree) const final
+  {
+    auto cl = TClass::GetClass(typeid(P));
+    if (!cl) {
+      _ParamHelper::printWarning(typeid(P));
+      return;
+    }
+    _ParamHelper::fillCatalogueImpl(getName(), cl->GetName(), cl, (void*)this, tree, 0);
   }
 
   // ----------------------------------------------------------------
@@ -336,6 +352,20 @@ class ConfigurableParamPromoter : public Base, virtual public ConfigurableParam
       return;
     }
     _ParamHelper::fillKeyValuesImpl(getName(), cl, (void*)this, tree, sKeyToStorageMap, sEnumRegistry, 8);
+  }
+
+  // ----------------------------------------------------------------
+
+  // fills the catalogue entries (type, default, description) of all keys
+  void putCatalogueEntries(boost::property_tree::ptree* tree) const final
+  {
+    auto cl = TClass::GetClass(typeid(Base));
+    auto pcl = TClass::GetClass(typeid(P));
+    if (!cl) {
+      _ParamHelper::printWarning(typeid(Base));
+      return;
+    }
+    _ParamHelper::fillCatalogueImpl(getName(), pcl ? pcl->GetName() : cl->GetName(), cl, (void*)this, tree, 8);
   }
 
   // ----------------------------------------------------------------

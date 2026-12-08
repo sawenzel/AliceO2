@@ -56,6 +56,60 @@ using namespace o2::gpu;
 #undef AddHelp
 #undef AddShortcut
 
+// Registers the help strings of the GPU options as ConfigurableParam descriptions
+namespace
+{
+struct GPUConfigurableParamDescriptions {
+  GPUConfigurableParamDescriptions()
+  {
+    std::string prefix;
+    auto add = [&prefix](const char* name, const char* help) {
+      if (!prefix.empty()) {
+        o2::conf::ConfigurableParam::setDescription(prefix + "." + name, help);
+      }
+    };
+#define BeginNamespace(name)
+#define EndNamespace()
+#define AddOption(name, type, default, optname, optnameshort, help, ...) add(#name, help);
+#define AddOptionRTC(...) AddOption(__VA_ARGS__)
+#define AddVariable(name, type, default)
+#define AddVariableRTC(...) AddVariable(__VA_ARGS__)
+#define AddOptionSet(name, type, value, optname, optnameshort, help, ...)
+#define AddOptionVec(name, type, optname, optnameshort, help, ...)
+#define AddOptionArray(name, type, count, default, optname, optnameshort, help, ...) add(#name, help);
+#define AddOptionArrayRTC(...) AddOptionArray(__VA_ARGS__)
+#define AddSubConfig(name, instance)
+#define BeginSubConfig(name, instance, parent, preoptname, preoptnameshort, descr, o2prefix) \
+  prefix = GPUCA_M_STR(GPUCA_M_CAT(GPU_, o2prefix));                                         \
+  o2::conf::ConfigurableParam::setDescription(prefix, descr);
+#define BeginHiddenConfig(...) prefix.clear();
+#define EndConfig() prefix.clear();
+#define AddCustomCPP(...)
+#define AddHelp(...)
+#define AddShortcut(...)
+#include "GPUSettingsListDisplay.h"
+#include "GPUSettingsList.h"
+#undef BeginNamespace
+#undef EndNamespace
+#undef AddOption
+#undef AddOptionRTC
+#undef AddVariable
+#undef AddVariableRTC
+#undef AddOptionSet
+#undef AddOptionVec
+#undef AddOptionArray
+#undef AddOptionArrayRTC
+#undef AddSubConfig
+#undef BeginSubConfig
+#undef BeginHiddenConfig
+#undef EndConfig
+#undef AddCustomCPP
+#undef AddHelp
+#undef AddShortcut
+  }
+} gpuConfigurableParamDescriptions;
+} // namespace
+
 GPUSettingsO2 GPUO2InterfaceConfiguration::ReadConfigurableParam(GPUO2InterfaceConfiguration& obj)
 {
 #define BeginNamespace(name)

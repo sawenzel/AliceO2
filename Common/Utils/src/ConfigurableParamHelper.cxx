@@ -501,6 +501,70 @@ void _ParamHelper::syncCCDBandRegistry(const std::string& mainkey, TClass* cl, v
 
 // ----------------------------------------------------------------------
 
+void _ParamHelper::fillCatalogueImpl(std::string const& mainkey, std::string const& classname, TClass* cl, void* obj,
+                                     boost::property_tree::ptree* tree, size_t globaloffset)
+{
+  // collect the string values of each member (one per array element) in declaration order
+  std::vector<std::pair<const TDataMember*, std::vector<std::string>>> entries;
+  auto collect = [obj, globaloffset, &entries](const TDataMember* dm, int index, int size) {
+    if (index == 0) {
+      entries.emplace_back(dm, std::vector<std::string>{});
+    }
+    auto TS = isContainer(*dm) ? 0 : getSizeOfUnderlyingType(*dm);
+    char* pointer = ((char*)obj) + dm->GetOffset() + (index * TS) + globaloffset;
+    entries.back().second.push_back(asString(*dm, pointer));
+  };
+  loopOverMembers(cl, obj, collect);
+
+  boost::property_tree::ptree keys;
+  for (auto const& [dm, values] : entries) {
+    boost::property_tree::ptree entry;
+    const bool isArray = dm->GetArrayDim() == 1;
+    const char* kind = isContainer(*dm) ? "container" : (dm->IsEnum() ? "enum" : (isArray ? "array" : "scalar"));
+    entry.put("type", dm->GetFullTypeName());
+    entry.put("kind", kind);
+    if (isArray) {
+      std::string joined;
+      for (auto const& v : values) {
+        joined += (joined.empty() ? "" : ",") + v;
+      }
+      entry.put("size", values.size());
+      entry.put("default", "[" + joined + "]");
+    } else {
+      entry.put("default", values.empty() ? "" : values[0]);
+    }
+    if (dm->IsEnum()) {
+      boost::property_tree::ptree allowed;
+      if (auto enumtype = TEnum::GetEnum(dm->GetTypeName())) {
+        auto constants = enumtype->GetConstants();
+        for (int i = 0; i < constants->GetEntries(); ++i) {
+          boost::property_tree::ptree item;
+          item.put_value(std::string(((TEnumConstant*)constants->At(i))->GetName()));
+          allowed.push_back({"", item});
+        }
+      }
+      entry.add_child("allowed", allowed);
+    }
+    // an explicitly registered description wins over the comment kept by the ROOT dictionary
+    auto description = ConfigurableParam::getDescription(mainkey + "." + dm->GetName());
+    if (description.empty()) {
+      description = dm->GetTitle();
+      description.erase(0, description.find_first_not_of(" !"));
+      description.erase(description.find_last_not_of(" ") + 1);
+    }
+    entry.put("description", description);
+    keys.push_back({dm->GetName(), entry});
+  }
+
+  boost::property_tree::ptree param;
+  param.put("class", classname);
+  param.put("description", ConfigurableParam::getDescription(mainkey));
+  param.add_child("keys", keys);
+  tree->push_back({mainkey, param});
+}
+
+// ----------------------------------------------------------------------
+
 void _ParamHelper::printWarning(std::type_info const& tinfo)
 {
   LOG(warning) << "Registered parameter class with name " << tinfo.name()

@@ -1064,6 +1064,40 @@ void ConfigurableParam::initialize()
 
 // ------------------------------------------------------------------
 
+namespace
+{
+std::unordered_map<std::string, std::string>& descriptionMap()
+{
+  static std::unordered_map<std::string, std::string> descriptions;
+  return descriptions;
+}
+} // namespace
+
+void ConfigurableParam::setDescription(std::string const& key, std::string const& description)
+{
+  descriptionMap()[key] = description;
+}
+
+std::string ConfigurableParam::getDescription(std::string const& key)
+{
+  auto iter = descriptionMap().find(key);
+  return iter == descriptionMap().end() ? std::string{} : iter->second;
+}
+
+// ------------------------------------------------------------------
+
+void ConfigurableParam::fillCatalogue(boost::property_tree::ptree& tree)
+{
+  if (sRegisteredParamClasses == nullptr) {
+    return;
+  }
+  for (auto p : *sRegisteredParamClasses) {
+    p->putCatalogueEntries(&tree);
+  }
+}
+
+// ------------------------------------------------------------------
+
 void ConfigurableParam::printAllRegisteredParamNames()
 {
   for (auto p : *sRegisteredParamClasses) {

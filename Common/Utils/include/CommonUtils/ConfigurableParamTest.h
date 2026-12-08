@@ -35,7 +35,7 @@ struct TestParam : public o2::conf::ConfigurableParamHelper<TestParam> {
     C
   };
 
-  int iValue{42};
+  int iValue{42}; // an integer test value
   float fValue{3.14};
   double dValue{3.14};
   bool bValue{true};
@@ -46,7 +46,7 @@ struct TestParam : public o2::conf::ConfigurableParamHelper<TestParam> {
   unsigned long long ullValue{1};
   std::string sValue = "default";
   int iValueProvenanceTest{0};
-  TestEnum eValue = TestEnum::C;
+  TestEnum eValue = TestEnum::C; // an enum test value
   int caValue[3] = {0, 1, 2};
   std::vector<int> vec;
   std::vector<uint8_t> u8vec;

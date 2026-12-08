@@ -48,6 +48,36 @@ BOOST_AUTO_TEST_CASE(ConfigurableParam_Basic)
   BOOST_CHECK_EQUAL(ConfigurableParam::getValueAs<std::string>("TestParam.sValue"), "default");
 }
 
+BOOST_AUTO_TEST_CASE(ConfigurableParam_Catalogue)
+{
+  // Tests the catalogue of keys with types, defaults, allowed values and descriptions.
+  ConfigurableParam::setDescription("TestParam", "parameters for the unit test");
+  ConfigurableParam::setDescription("TestParam.bValue", "a registered description");
+  boost::property_tree::ptree catalogue;
+  ConfigurableParam::fillCatalogue(catalogue);
+  auto const& param = catalogue.get_child("TestParam");
+  BOOST_CHECK_EQUAL(param.get<std::string>("class"), "o2::conf::test::TestParam");
+  BOOST_CHECK_EQUAL(param.get<std::string>("description"), "parameters for the unit test");
+  auto const& keys = param.get_child("keys");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("iValue.type"), "int");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("iValue.kind"), "scalar");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("iValue.default"), "42");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("iValue.description"), "an integer test value");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("bValue.description"), "a registered description");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("fValue.description"), "");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("eValue.kind"), "enum");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("eValue.default"), "C");
+  std::vector<std::string> allowed;
+  for (auto const& item : keys.get_child("eValue.allowed")) {
+    allowed.push_back(item.second.get_value<std::string>());
+  }
+  BOOST_CHECK((allowed == std::vector<std::string>{"A", "B", "C"}));
+  BOOST_CHECK_EQUAL(keys.get<std::string>("caValue.kind"), "array");
+  BOOST_CHECK_EQUAL(keys.get<int>("caValue.size"), 3);
+  BOOST_CHECK_EQUAL(keys.get<std::string>("caValue.default"), "[0,1,2]");
+  BOOST_CHECK_EQUAL(keys.get<std::string>("vec.kind"), "container");
+}
+
 BOOST_AUTO_TEST_CASE(ConfigurableParam_SG_Fundamental)
 {
   // tests runtime setting and getting for fundamental types

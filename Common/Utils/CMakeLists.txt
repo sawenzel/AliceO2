@@ -113,5 +113,9 @@ o2_add_executable(treemergertool
           SOURCES src/TreeMergerTool.cxx
             PUBLIC_LINK_LIBRARIES O2::CommonUtils Boost::program_options ROOT::Core)
 
+o2_add_executable(conf-param-dump
+            SOURCES src/ConfigurableParamDump.cxx
+            PUBLIC_LINK_LIBRARIES O2::CommonUtils O2::Version Boost::program_options)
+
 add_library(fpu_support OBJECT src/fpu.cxx)
 add_library(O2::fpu_support ALIAS fpu_support)

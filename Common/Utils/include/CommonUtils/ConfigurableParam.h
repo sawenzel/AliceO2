@@ -193,6 +193,13 @@ class ConfigurableParam
 
   static std::string asJSON(std::string const& keyOnly = "");
 
+  // fills a catalogue of all registered keys: type, default value, allowed values and description
+  static void fillCatalogue(boost::property_tree::ptree& tree);
+
+  // attaches a description to a key or main key, taking precedence over the dictionary comment
+  static void setDescription(std::string const& key, std::string const& description);
+  static std::string getDescription(std::string const& key);
+
   // can be used instead of using API on concrete child classes
   template <typename T>
   static T getValueAs(std::string key)
@@ -302,6 +309,8 @@ class ConfigurableParam
 
   // fill property tree with the key-values from the sub-classes
   virtual void putKeyValues(boost::property_tree::ptree*) = 0;
+  // fill property tree with the catalogue entries of the sub-classes
+  virtual void putCatalogueEntries(boost::property_tree::ptree*) const = 0;
   virtual void output(std::ostream& out) const = 0;
 
   virtual void serializeTo(TFile*) const = 0;
